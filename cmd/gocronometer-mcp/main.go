@@ -352,6 +352,9 @@ func (s *server) client(ctx context.Context) (*gocronometer.Client, error) {
 		s.lastLoginErr = err
 		return nil, err
 	}
+	if err := c.DiscoverGWT(ctx); err != nil {
+		fmt.Fprintf(os.Stderr, "gocronometer-mcp: %s (using built-in values)\n", err)
+	}
 	s.lastLoginErr = nil
 	s.cachedClient = c
 	return c, nil
@@ -670,13 +673,14 @@ func (s *server) addFoodNative(args addFoodArgs) (any, error) {
 	}
 
 	result, err := c.AddServing(ctx, gocronometer.AddServingOptions{
-		Date:      date,
-		GroupID:   groupID(args.Group),
-		FoodID:    foodID,
-		MeasureID: measureID,
-		Amount:    args.Amount,
-		Hour:      hour,
-		Minute:    minute,
+		Date:            date,
+		GroupID:         groupID(args.Group),
+		FoodID:          foodID,
+		MeasureID:       measureID,
+		Amount:          args.Amount,
+		AmountInMeasure: true,
+		Hour:            hour,
+		Minute:          minute,
 	})
 	if err != nil {
 		return nil, err
@@ -902,7 +906,7 @@ func tools() []tool {
 				"food":       stringProp("Food name."),
 				"food_id":    numberProp("Optional Cronometer food ID. If omitted, the MCP searches by food name."),
 				"measure_id": numberProp("Optional Cronometer measure ID. If omitted, the first search result's default measure is used."),
-				"amount":     numberProp("Amount to add. For Cronometer food measures captured so far, pass the base gram amount, even when the display unit is cup, tbsp, piece, or slice."),
+				"amount":     numberProp("Amount to add. For Cronometer food measures captured so far, quantity in the chosen measure, as typed in the Cronometer app (30 for 30 ml when measure_id is the ml measure). It is converted to Cronometer's internal units for you."),
 				"unit":       stringProp("Serving unit, e.g. g, serving, cup."),
 				"group":      stringProp("Diary group, e.g. Breakfast, Lunch, Dinner, Snacks."),
 				"time":       stringProp("Optional time, e.g. 12:30."),

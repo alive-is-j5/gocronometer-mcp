@@ -6,12 +6,13 @@ package gocronometer
 const (
 	GWTContentType = "text/x-gwt-rpc; charset=UTF-8"
 	GWTModuleBase  = "https://cronometer.com/cronometer/"
-	GWTPermutation = "3372E4AA1F74FD0D8D7465343215E6AE"
+	GWTPermutation = "053643E101DD95EE4BD626BFB8ECCD08"
 
 	// GWTHeader is what appears to be a hash value that is provided at the beginning of every GWT request. As it
 	// changes with app updates it appears to be related to validating the version the requester is expecting.
 	//GWTHeader = "3B6C5196158464C5643BA376AF05E7F1"
-	GWTHeader = "08048AF8BA7E897E74754A658DF1BEC5"
+	// Serialization policy of the Cronometer web build captured 2026-12-15. DiscoverGWT replaces it at runtime.
+	GWTHeader = "C52D2FBC7F9F1326C3AAC17D1EC705B5"
 )
 
 // The following are the GWT procedure calls as found from inspection of the app.
@@ -32,11 +33,11 @@ const (
 
 	// GWTUpdateDiaryAddServing adds a serving to the diary without a time.
 	// Parameters: header, sesnonce, user ID, day, month, year, group ID, amount, food ID, measure ID.
-	GWTUpdateDiaryAddServing = "7|0|12|https://cronometer.com/cronometer/|%s|com.cronometer.shared.rpc.CronometerService|updateDiary|java.lang.String/2004016611|I|java.util.List|%s|java.util.Collections$SingletonList/1586180994|com.cronometer.shared.entries.changes.AddEntryChange/3949104564|com.cronometer.shared.entries.models.Serving/2553599101|com.cronometer.shared.entries.models.Day/782579793|1|2|3|4|3|5|6|7|8|%s|9|10|1|1|11|12|%d|%d|%d|1|1|0|%d|0|0|%s|%d|A|%d|0|0|"
+	GWTUpdateDiaryAddServing = "7|0|12|https://cronometer.com/cronometer/|%s|com.cronometer.shared.rpc.CronometerService|updateDiary|java.lang.String/2004016611|I|java.util.List|%s|java.util.Collections$SingletonList/1586180994|com.cronometer.shared.entries.changes.AddEntryChange/3949104564|com.cronometer.shared.entries.models.Serving/2895043750|com.cronometer.shared.entries.models.Day/782579793|1|2|3|4|3|5|6|7|8|%s|9|10|1|1|11|12|%d|%d|%d|1|1|0|%d|0|0|%s|%d|A|%d|0|"
 
 	// GWTUpdateDiaryAddServingWithTime adds a serving to the diary with a time.
-	// Parameters: header, sesnonce, user ID, day, month, year, group ID, hour, minute, user ID, amount, food ID, measure ID.
-	GWTUpdateDiaryAddServingWithTime = "7|0|13|https://cronometer.com/cronometer/|%s|com.cronometer.shared.rpc.CronometerService|updateDiary|java.lang.String/2004016611|I|java.util.List|%s|java.util.Collections$SingletonList/1586180994|com.cronometer.shared.entries.changes.AddEntryChange/3949104564|com.cronometer.shared.entries.models.Serving/2553599101|com.cronometer.shared.entries.models.Day/782579793|com.cronometer.shared.entries.models.Time/1552252503|1|2|3|4|3|5|6|7|8|%s|9|10|1|1|11|12|%d|%d|%d|1|1|0|%d|13|%d|%d|0|%s|%s|%d|A|%d|0|0|"
+	// Parameters: header, sesnonce, user ID, day, month, year, group ID, hour, minute, amount, food ID, measure ID.
+	GWTUpdateDiaryAddServingWithTime = "7|0|13|https://cronometer.com/cronometer/|%s|com.cronometer.shared.rpc.CronometerService|updateDiary|java.lang.String/2004016611|I|java.util.List|%s|java.util.Collections$SingletonList/1586180994|com.cronometer.shared.entries.changes.AddEntryChange/3949104564|com.cronometer.shared.entries.models.Serving/2895043750|com.cronometer.shared.entries.models.Day/782579793|com.cronometer.shared.entries.models.Time/1552252503|1|2|3|4|3|5|6|7|8|%s|9|10|1|1|11|12|%d|%d|%d|1|1|0|%d|13|%d|%d|0|0|%s|%d|A|%d|0|"
 
 	// GWTRemoveServing removes a serving from the diary.
 	// Parameters: header, sesnonce, serving ID, user ID.

@@ -17,6 +17,11 @@ const APIFoodSearchURL = "https://cronometer.com/api/v3/user/%s/food-search/stri
 
 var addServingIDRegexp = regexp.MustCompile(`"([^"]+)"`)
 
+// servingIDRegexp matches the base64 style long that identifies a serving. The class names in the same
+// response contain dots and slashes, so they never match. Serving IDs grow over time, so the prefix is
+// not fixed.
+var servingIDRegexp = regexp.MustCompile(`^[A-Za-z0-9$_]{4,16}$`)
+
 type FoodSearchResult struct {
 	Name               string `json:"name"`
 	ID                 int    `json:"id"`
@@ -35,8 +40,11 @@ type AddServingOptions struct {
 	FoodID    int
 	MeasureID int
 	Amount    float64
-	Hour      *int
-	Minute    *int
+	// AmountInMeasure means Amount is a quantity of the measure (30 for 30 ml), as in the web app. It is
+	// converted to the diary's units with MeasureGrams. When false Amount is sent unchanged.
+	AmountInMeasure bool
+	Hour            *int
+	Minute          *int
 }
 
 type FoodSearchOptions struct {
@@ -131,7 +139,15 @@ func (c *Client) AddServing(ctx context.Context, opts AddServingOptions) (AddSer
 	if opts.MeasureID <= 0 {
 		return AddServingResult{}, fmt.Errorf("measure ID is required")
 	}
-	amount := formatGWTFloat(opts.Amount)
+	amountValue := opts.Amount
+	if opts.AmountInMeasure {
+		factor, err := c.MeasureGrams(ctx, opts.FoodID, opts.MeasureID)
+		if err != nil {
+			return AddServingResult{}, fmt.Errorf("failed to convert amount to the measure's units: %s", err)
+		}
+		amountValue = opts.Amount * factor
+	}
+	amount := formatGWTFloat(amountValue)
 	if opts.Date.IsZero() {
 		opts.Date = time.Now()
 	}
@@ -153,7 +169,6 @@ func (c *Client) AddServing(ctx context.Context, opts AddServingOptions) (AddSer
 			opts.GroupID,
 			*opts.Hour,
 			*opts.Minute,
-			c.UserID,
 			amount,
 			opts.FoodID,
 			opts.MeasureID,
@@ -174,6 +189,7 @@ func (c *Client) AddServing(ctx context.Context, opts AddServingOptions) (AddSer
 		)
 	}
 
+	reqBody = c.applyGWTBuild(reqBody)
 	req, err := c.NewGWTRequestWithContext(ctx, "POST", GWTBaseURL, strings.NewReader(reqBody))
 	if err != nil {
 		return AddServingResult{}, fmt.Errorf("failed while building update diary request: %s", err)
@@ -356,7 +372,7 @@ func extractServingIDs(raw string) []string {
 			continue
 		}
 		id := match[1]
-		if strings.HasPrefix(id, "EW") && !seen[id] {
+		if servingIDRegexp.MatchString(id) && !seen[id] {
 			seen[id] = true
 			ids = append(ids, id)
 		}
