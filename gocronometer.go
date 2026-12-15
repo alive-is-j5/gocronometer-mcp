@@ -46,6 +46,8 @@ type Client struct {
 	GWTModuleBase  string
 	GWTPermutation string
 	GWTHeader      string
+
+	gwtTypeSigs map[string]string
 }
 
 // ClientOptions represents the options that can be provided to the client. Zero values revert to the library defaults.
