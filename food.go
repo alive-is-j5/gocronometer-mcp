@@ -166,7 +166,7 @@ func (c *Client) AddServing(ctx context.Context, opts AddServingOptions) (AddSer
 			opts.Date.Day(),
 			int(opts.Date.Month()),
 			opts.Date.Year(),
-			opts.GroupID,
+			groupValue(opts.GroupID),
 			*opts.Hour,
 			*opts.Minute,
 			amount,
@@ -182,7 +182,7 @@ func (c *Client) AddServing(ctx context.Context, opts AddServingOptions) (AddSer
 			opts.Date.Day(),
 			int(opts.Date.Month()),
 			opts.Date.Year(),
-			opts.GroupID,
+			groupValue(opts.GroupID),
 			amount,
 			opts.FoodID,
 			opts.MeasureID,
@@ -382,4 +382,10 @@ func extractServingIDs(raw string) []string {
 
 func formatGWTFloat(value float64) string {
 	return strconv.FormatFloat(value, 'f', -1, 64)
+}
+
+// groupValue turns a diary group number (0 uncategorized, 1 breakfast, 2 lunch, 3 dinner, 4 snacks) into
+// what the web app sends: the group in the high 16 bits and a position within the group in the low ones.
+func groupValue(group int) int {
+	return group<<16 | 1
 }

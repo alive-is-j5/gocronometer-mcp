@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -141,6 +142,13 @@ type macroSummary struct {
 	SugarsG    float64 `json:"sugars_g"`
 	SodiumMg   float64 `json:"sodium_mg"`
 	FoodCount  int     `json:"food_count"`
+
+	// Only filled from the daily nutrition export.
+	SaturatedFatG    float64 `json:"saturated_fat_g,omitempty"`
+	MonounsaturatedG float64 `json:"monounsaturated_fat_g,omitempty"`
+	PolyunsaturatedG float64 `json:"polyunsaturated_fat_g,omitempty"`
+	TransFatG        float64 `json:"trans_fat_g,omitempty"`
+	CholesterolMg    float64 `json:"cholesterol_mg,omitempty"`
 }
 
 func main() {
@@ -397,8 +405,7 @@ func (s *server) macroSummary(args dayArgs) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	summary := summarize(args.Date, records)
-	return summary, nil
+	return s.dayTotals(args.Date, records)
 }
 
 func (s *server) analyzeDay(args dayArgs) (any, error) {
@@ -443,11 +450,15 @@ func (s *server) analyzeDay(args dayArgs) (any, error) {
 		topEnergy = topEnergy[:10]
 	}
 
+	summary, err := s.dayTotals(args.Date, records)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{
-		"summary":          summarize(args.Date, records),
+		"summary":          summary,
 		"groups":           byGroup,
 		"top_energy_foods": topEnergy,
-		"note":             "Use the model's nutrition judgment on top of these numbers; this tool only summarizes Cronometer exports.",
+		"note":             "Day totals come from the daily nutrition export. Per-food and per-group nutrients are not available from Cronometer's servings export any more, so groups only count foods.",
 	}, nil
 }
 
@@ -514,7 +525,10 @@ func (s *server) canIEat(args canIEatArgs) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	current := summarize(args.Date, records)
+	current, err := s.dayTotals(args.Date, records)
+	if err != nil {
+		return nil, err
+	}
 	planned := macroSummary{
 		Date:       args.Date,
 		EnergyKcal: value(args.EnergyKcal),
@@ -795,6 +809,66 @@ func (s *server) recordsForDay(date string) (gocronometer.ServingRecords, error)
 		return nil, err
 	}
 	return c.ExportServingsParsedWithLocation(ctx, start, end, s.location)
+}
+
+// dayTotals reads the day's nutrient totals from Cronometer's daily nutrition export. Since late 2026 the
+// servings export carries no nutrients (only the food name, amount and group), so per-food energy and
+// macros are no longer available; the daily export still has the full nutrient list.
+func (s *server) dayTotals(date string, records gocronometer.ServingRecords) (macroSummary, error) {
+	out := macroSummary{Date: date, FoodCount: len(records)}
+	start, end, err := parseRange(date, date, s.location)
+	if err != nil {
+		return out, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	c, err := s.client(ctx)
+	if err != nil {
+		return out, err
+	}
+	raw, err := c.ExportDailyNutrition(ctx, start, end)
+	if err != nil {
+		return out, err
+	}
+	return parseDailyTotals(date, raw, len(records))
+}
+
+func parseDailyTotals(date, raw string, foodCount int) (macroSummary, error) {
+	out := macroSummary{Date: date, FoodCount: foodCount}
+	rows, err := csv.NewReader(strings.NewReader(raw)).ReadAll()
+	if err != nil {
+		return out, fmt.Errorf("failed to parse daily nutrition export: %w", err)
+	}
+	if len(rows) < 2 {
+		return out, nil // no diary entries that day
+	}
+	col := map[string]int{}
+	for i, name := range rows[0] {
+		col[name] = i
+	}
+	row := rows[1]
+	num := func(name string) float64 {
+		i, ok := col[name]
+		if !ok || i >= len(row) {
+			return 0
+		}
+		f, _ := strconv.ParseFloat(strings.TrimSpace(row[i]), 64)
+		return f
+	}
+	out.EnergyKcal = num("Energy (kcal)")
+	out.ProteinG = num("Protein (g)")
+	out.CarbsG = num("Carbs (g)")
+	out.NetCarbsG = num("Net Carbs (g)")
+	out.FatG = num("Fat (g)")
+	out.FiberG = num("Fiber (g)")
+	out.SugarsG = num("Sugars (g)")
+	out.SodiumMg = num("Sodium (mg)")
+	out.SaturatedFatG = num("Saturated (g)")
+	out.MonounsaturatedG = num("Monounsaturated (g)")
+	out.PolyunsaturatedG = num("Polyunsaturated (g)")
+	out.TransFatG = num("Trans-Fats (g)")
+	out.CholesterolMg = num("Cholesterol (mg)")
+	return out, nil
 }
 
 func summarize(date string, records gocronometer.ServingRecords) macroSummary {

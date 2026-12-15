@@ -101,3 +101,12 @@ func TestAddServingTemplatesMatchCapture(t *testing.T) {
 		t.Error("Serving signature is not the 2026-12 build's")
 	}
 }
+
+func TestGroupValueMatchesCapture(t *testing.T) {
+	// Captured from the web app: breakfast 65537, lunch 131073, uncategorized 1.
+	for group, want := range map[int]int{0: 1, 1: 65537, 2: 131073, 3: 196609, 4: 262145} {
+		if got := groupValue(group); got != want {
+			t.Errorf("groupValue(%d) = %d, want %d", group, got, want)
+		}
+	}
+}
